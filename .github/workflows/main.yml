@@ -1,0 +1,38 @@
+name: Update APTV YouTube Source
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 */3 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install yt-dlp
+        run: |
+          python -m pip install -U yt-dlp
+
+      - name: Get YouTube stream
+        run: |
+          VIDEO_URL="https://youtu.be/BpPYw55cb6Q"
+          STREAM_URL=$(yt-dlp -f "best[ext=mp4]/best" -g "$VIDEO_URL" | head -n 1)
+
+          echo '#EXTM3U' > youtube-test.m3u
+          echo '#EXTINF:-1 group-title="YouTube",王志安测试' >> youtube-test.m3u
+          echo "$STREAM_URL" >> youtube-test.m3u
+
+      - name: Save updated playlist
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add youtube-test.m3u
+          git commit -m "Update YouTube stream" || exit 0
+          git push
