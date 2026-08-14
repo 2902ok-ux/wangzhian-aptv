@@ -25,14 +25,22 @@ jobs:
           VIDEO_URL="https://youtu.be/BpPYw55cb6Q"
           STREAM_URL=$(yt-dlp -f "best[ext=mp4]/best" -g "$VIDEO_URL" | head -n 1)
 
-          echo '#EXTM3U' > youtube-test.m3u
-          echo '#EXTINF:-1 group-title="YouTube",王志安测试' >> youtube-test.m3u
-          echo "$STREAM_URL" >> youtube-test.m3u
+          if [ -z "$STREAM_URL" ]; then
+            echo "ERROR: No stream URL found"
+            exit 1
+          fi
+
+          printf '#EXTM3U\n' > youtube-test.m3u
+          printf '#EXTINF:-1 group-title="YouTube",王志安测试\n' >> youtube-test.m3u
+          printf '%s\n' "$STREAM_URL" >> youtube-test.m3u
+
+          echo "Playlist created:"
+          cat youtube-test.m3u
 
       - name: Save updated playlist
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add youtube-test.m3u
-          git commit -m "Update YouTube stream" || exit 0
+          git diff --cached --quiet || git commit -m "Update YouTube stream"
           git push
